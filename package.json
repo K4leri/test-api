@@ -1,0 +1,28 @@
+{
+  "name": "document-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun src/index.ts",
+    "dev": "bun --watch src/index.ts",
+    "import": "bun src/import.ts",
+    "test": "bun test",
+    "typecheck": "bun ./node_modules/typescript/bin/tsc --noEmit",
+    "format": "bun ./node_modules/prettier/bin/prettier.cjs --write .",
+    "format:check": "bun ./node_modules/prettier/bin/prettier.cjs --check .",
+    "build": "bun build src/index.ts src/import.ts --target=bun --outdir=dist",
+    "check": "bun run format:check && bun run typecheck && bun test && bun run build"
+  },
+  "dependencies": {
+    "elysia": "1.4.32",
+    "@sinclair/typebox": "0.34.52"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "prettier": "3.10.1",
+    "typescript": "5.8.3",
+    "@types/node": "24.0.15"
+  },
+  "packageManager": "bun@1.4.5"
+}

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.vscode
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.env
+bun
