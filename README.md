@@ -49,7 +49,7 @@ src/
   logger.ts                Структурированное логирование
   db/database.ts           Открытие SQLite и создание таблицы
   modules/documents/
-    index.ts               Elysia-контроллер и регистрация моделей
+    index.ts               Elysia-контроллер и схемы маршрутов
     model.ts               TypeBox-схемы и выведенные TypeScript-типы
     service.ts             Потоковый импорт и пакетная запись
     lines.ts               Потоковое чтение JSONL
@@ -61,6 +61,19 @@ HTTP и CLI используют один сервис импорта. `Document
 Архитектурные источники: [Elysia Best Practice](https://elysiajs.com/essential/best-practice), [Validation](https://elysiajs.com/essential/validation), [TypeBox](https://elysiajs.com/patterns/typebox), [Testing](https://elysiajs.com/patterns/unit-test).
 
 Репозиторий работает напрямую с `bun:sqlite`. Ошибки и основные операции записываются в stderr в JSON-формате. CLI печатает итоговый отчёт в stdout.
+
+Чтение документов также логируется: `documents.list` содержит страницу, лимит, наличие фильтра, общее количество совпадений и количество возвращённых документов; `documents.get` содержит идентификатор и признак наличия документа. Проверка доступности записывает `health.checked`, ошибки, обработанные общим `onError`, — `http.error` с кодом и статусом. Содержимое статей, тело запроса и значения фильтров не записываются. Подробные события импорта (`import.started`, `import.completed`, `import.invalid_record`, `import.failed`) сохранены.
+
+Пример записи в stderr:
+
+```json
+{
+  "time": "2026-12-07T20:00:00.000Z",
+  "event": "documents.get",
+  "article_id": "5006938",
+  "found": true
+}
+```
 
 ## База данных
 

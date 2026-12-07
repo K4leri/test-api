@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import type { Database } from 'bun:sqlite';
 import { createApp } from '../src/app.ts';
+import type { Logger } from '../src/logger.ts';
 import { openDatabase } from '../src/db/database.ts';
 import { DocumentRepository } from '../src/modules/documents/repository.ts';
 import { article, jsonLines, quiet } from './helpers.ts';
@@ -76,4 +77,36 @@ test('validates pagination boundaries and converts query strings', async () => {
   for (const query of ['page=1000000001', 'limit=0', 'page=1.5', 'limit=1.5']) {
     expect((await request(`/documents?${query}`)).status).toBe(400);
   }
+});
+
+test('logs document reads, filters, missing documents and HTTP errors', async () => {
+  const events: { event: string; fields: Record<string, unknown> }[] = [];
+  const log: Logger = (event, fields) => events.push({ event, fields });
+  const repository = new DocumentRepository(database);
+  repository.insertBatch([article('1')]);
+  app = createApp(repository, log);
+
+  expect((await request('/documents?page=1&limit=1')).status).toBe(200);
+  expect((await request('/documents?title=secret')).status).toBe(200);
+  expect((await request('/documents/1')).status).toBe(200);
+  expect((await request('/documents/2')).status).toBe(404);
+  expect((await request('/documents?page=0')).status).toBe(400);
+  expect((await request('/health')).status).toBe(200);
+  expect((await request('/unknown')).status).toBe(404);
+
+  expect(events).toEqual([
+    {
+      event: 'documents.list',
+      fields: { page: 1, limit: 1, filtered: false, total: 1, returned: 1 },
+    },
+    {
+      event: 'documents.list',
+      fields: { page: 1, limit: 20, filtered: true, total: 0, returned: 0 },
+    },
+    { event: 'documents.get', fields: { article_id: '1', found: true } },
+    { event: 'documents.get', fields: { article_id: '2', found: false } },
+    { event: 'http.error', fields: { code: 'VALIDATION', status: 400 } },
+    { event: 'health.checked', fields: {} },
+    { event: 'http.error', fields: { code: 'NOT_FOUND', status: 404 } },
+  ]);
 });
